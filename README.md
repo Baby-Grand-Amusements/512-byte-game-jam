@@ -3,6 +3,8 @@
 Four games in x86 assembly. Each one is a single 512-byte boot sector: no operating system, no
 libraries, nothing else on the disk. The jam's theme was **The Middle**.
 
+**[Play them in your browser](https://dills122.github.io/512-byte-game-jam/game-jam/web/)**, on a computer or a phone.
+
 | Game | How it plays | Judge's score |
 |---|---|---|
 | [Meet Me Halfway](game-jam/entries/pixels/game.asm) | A red light hunts you and a gold light floats midway between you. Swing the gold one into the ring. | 91 |
@@ -16,7 +18,11 @@ judging was done by Claude too, by reading the code and playing with scripts; se
 
 ## Play
 
-The pages run the games in the v86 PC emulator. Serve one and open it in a browser:
+- [All four games](https://dills122.github.io/512-byte-game-jam/game-jam/web/), with the scores and the source
+- [Core Dump](https://dills122.github.io/512-byte-game-jam/core-dump/web/) on its own page
+
+The pages run the games in the v86 PC emulator. To run them on your own machine, serve one and open
+it in a browser:
 
 ```bash
 cd game-jam/web && python3 -m http.server 8000
