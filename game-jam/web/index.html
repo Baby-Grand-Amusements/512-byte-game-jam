@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>512-byte game jam</title>
+<meta name="claude:search" content="A small game jam where every game is written in x86 assembly and fits in 512 bytes, on the theme The Middle. Pick a floppy disk to play each game on a PC emulator in the page, with a keyboard or on-screen keys, then read the judge's scores, what each contestant learned, and the full assembly source. Bright yellow page with coloured floppy disks and a black monitor.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffcf24;--ink:#1b1712;--paper:#fffdf6;--red:#d8291f;--case:#1b1712}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(34px,6vw,52px);font-weight:900;line-height:1.02;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:34px;font-weight:900;line-height:1.05;margin:0;letter-spacing:-.01em}
+h3{font-size:22px;font-weight:800;line-height:1.15;margin:0}
+p{margin:0;max-width:66ch}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.wrap{max-width:1160px;margin:auto;padding:22px 16px}
+header p{margin-top:6px;font-size:17px;max-width:none}
+
+.play{display:grid;gap:20px 28px;margin-top:18px}
+.monitor{width:100%;max-width:min(100%,82vh);background:var(--case);border-radius:18px;padding:16px 16px 0;color:#fff;justify-self:center}
+.glass{position:relative;aspect-ratio:4/3;background:#000;border-radius:8px;overflow:hidden;touch-action:none;outline-offset:-3px;-webkit-user-select:none;user-select:none}
+.glass:focus{outline:none}
+.scr,.scr canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;transform:none!important}
+.scr canvas{image-rendering:pixelated}.scr>div{display:none!important}
+#cover{position:absolute;inset:0;width:100%;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;text-align:center;background:#000;color:#fff;font-size:17px}
+#cover b{background:var(--bg);color:var(--ink);font-weight:800;font-size:22px;padding:10px 24px;border-radius:8px}
+#cover[hidden]{display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:6px 4px}
+.bar b{font-weight:800;font-size:18px;line-height:1.2}
+.bar span{display:flex;gap:4px;flex:none}
+.bar button{min-height:44px;padding:0 12px;border-radius:8px;font-weight:600}
+.bar button:hover{background:#ffffff1f}
+#sound[aria-pressed=false]{text-decoration:line-through;opacity:.7}
+
+.side{display:flex;flex-direction:column;gap:18px}
+.disks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.disk{position:relative;aspect-ratio:1/1.04;border-radius:6px 14px 6px 6px;background:var(--c);color:var(--ink);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;transition:transform .15s}
+.disk::before{content:"";width:52%;height:27%;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#c9ccd0 0 58%,#4a4d52 58% 78%,#c9ccd0 78%)}
+.disk span{width:80%;height:58%;background:var(--paper);border-radius:4px 4px 0 0;display:grid;place-content:center;text-align:center;padding:4px;font-weight:800;font-size:clamp(13px,1.15vw,16px);line-height:1.1}
+.disk[aria-pressed=true]{transform:translateY(-6px);box-shadow:0 6px 0 var(--ink)}
+.how{background:var(--paper);border-radius:10px;padding:16px 18px;font-size:17px}
+.how p+p{margin-top:8px}
+.keys{display:grid;gap:8px;justify-content:center;touch-action:none;grid-template-columns:repeat(3,76px)}
+.keys button{min-height:60px;border-radius:10px;background:var(--paper);box-shadow:inset 0 -6px #d9cfae;font-weight:800;padding:0 0 6px;display:grid;place-items:center;touch-action:none}
+.keys svg{width:24px;height:24px;fill:currentColor}
+.keys .on{background:#fff;box-shadow:inset 0 -1px #d9cfae;transform:translateY(4px)}
+.keys [hidden]{display:none}
+[data-k=up]{grid-area:1/2}[data-k=left]{grid-area:2/1}[data-k=down]{grid-area:2/2}[data-k=right]{grid-area:2/3}[data-k=space]{grid-area:3/1/4/4}[data-k=enter]{grid-area:4/1/5/4}
+
+.results{background:var(--paper)}
+.results .wrap{padding-block:36px 44px;display:grid;gap:26px}
+#cards{display:grid;gap:34px 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+#cards article{display:grid;gap:14px;align-content:start;grid-row:span 6;grid-template-rows:subgrid;border-top:14px solid var(--c);padding-top:14px}
+.total{display:flex;align-items:baseline;gap:12px}
+.total strong{font-size:64px;font-weight:900;line-height:.9;letter-spacing:-.04em}
+.total em{font-style:normal;font-weight:800;background:var(--red);color:#fff;border-radius:6px;padding:4px 10px;align-self:center}
+.bars{display:grid;gap:7px;margin:0}
+.bars div{display:grid;grid-template-columns:118px 1fr 46px;gap:10px;align-items:center;font-size:15px}
+.bars i{display:block;height:12px;background:#ece5cf;border-radius:2px;overflow:hidden}
+.bars i::before{content:"";display:block;height:100%;width:var(--w);background:var(--c)}
+.bars dd,.bars dt{margin:0}.bars dd:last-child{text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+.learn b{font-weight:800}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;font-size:17px}
+summary::before{content:"";border:6px solid #0000;border-left:9px solid;margin-right:4px}
+details[open] summary::before{transform:rotate(90deg)}
+pre{margin:0;overflow:auto;max-height:70vh;background:var(--ink);color:#fff;padding:16px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;border-radius:8px}
+.small{font-size:14px}a{color:inherit}
+@media(min-width:980px){.play{grid-template-columns:minmax(0,min(700px,92vh)) minmax(0,1fr)}.monitor{max-width:none}.disks{gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}.side{justify-content:space-between}}
+@media(max-width:979px){.keys{order:-1}}
+@media(max-width:560px){.wrap{padding-block:16px}.monitor{padding:9px 9px 0;border-radius:14px}.disks{gap:8px}.disk span{font-size:13px;width:88%}.keys{grid-template-columns:repeat(3,88px)}}
+@media(prefers-reduced-motion:reduce){.disk{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>512-byte game jam: The Middle</h1>
+    <p>Every game here is x86 assembly, and the whole thing fits in 512 bytes. Pick a disk to play it.</p>
+  </header>
+  <main class="play">
+    <div class="monitor">
+      <div class="glass" id="glass" tabindex="0" role="application" aria-label="Game screen">
+        <button id="cover"><b>Start</b><span id="load" role="status">Loading the PC</span></button>
+      </div>
+      <div class="bar"><b id="now"></b><span><button id="reset">Reboot</button><button id="sound" aria-pressed="true">Sound</button></span></div>
+    </div>
+    <div class="side">
+      <div class="disks" id="disks" role="group" aria-label="Games"></div>
+      <div class="how"><p id="tag" style="font-weight:800"></p><p id="how"></p></div>
+      <div class="keys" id="keys">
+        <button data-k="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 4 21 19H3z"/></svg></button>
+        <button data-k="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M4 12 19 3v18z"/></svg></button>
+        <button data-k="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M12 20 3 5h18z"/></svg></button>
+        <button data-k="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M20 12 5 21V3z"/></svg></button>
+        <button data-k="space">Space</button>
+        <button data-k="enter">Enter</button>
+      </div>
+    </div>
+  </main>
+</div>
+<section class="results"><div class="wrap">
+  <h2>The judge's scores</h2>
+  <p id="intro"></p>
+  <div id="cards"></div>
+  <div><h2 style="font-size:26px">Read the source</h2><div id="src"></div></div>
+  <p class="small">The games run on <a href="https://github.com/copy/v86">v86</a>, a PC emulator under the BSD licence, with SeaBIOS firmware under the LGPL. This page only starts the PC and passes on your key presses.</p>
+</div></section>
+
+<script src="pc/libv86.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), glass = $("glass"), cover = $("cover"), load = $("load");
+const CODE = { up: [0xe0, 0x48], left: [0xe0, 0x4b], right: [0xe0, 0x4d], down: [0xe0, 0x50], space: [0x39], enter: [0x1c] };
+const FROM = { ArrowUp: "up", ArrowLeft: "left", ArrowRight: "right", ArrowDown: "down", " ": "space", Enter: "enter" };
+let pc = null, live = false, audio = null, wantSound = true, jam = null, cur = 0, turn = 0;
+
+// ---- load the PC and the disks ----
+const got = {}, FILES = ["pc/v86.wasm", "pc/firmware.json", "jam.json"];
+async function grab(f) {
+  const r = await fetch(f); if (!r.ok) throw new Error(f + ": " + r.status);
+  const parts = [], rd = r.body.getReader();
+  for (let x, n = 0; !(x = await rd.read()).done;) { parts.push(x.value); got[f] = n += x.value.length; load.textContent = `Loading the PC, ${(Object.values(got).reduce((a, b) => a + b, 0) / 1e6).toFixed(1)} of 2.3 MB`; }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+const json = b => JSON.parse(new TextDecoder().decode(b)), b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+const fail = e => { console.error(e); cover.hidden = false; load.textContent = "The PC did not start. Reload the page to try again. (" + (e?.message || e) + ")"; };
+const ready = Promise.all(FILES.map(grab)).then(([wasm, fw, j]) => { jam = json(j); fw = json(fw); draw(); load.textContent = "Ready"; return { wasm, bios: fw.seabios, vga: fw.vgabios }; });
+ready.catch(fail);
+
+// The emulated speaker is nearly inaudible, so turn it up on its way out.
+const AC = window.AudioContext;
+if (AC) window.AudioContext = class extends AC {
+  constructor(...a) { super(...a); audio = this; if (!wantSound) this.suspend(); }
+  get destination() { if (!this.boost) { this.boost = this.createGain(); this.boost.gain.value = 8; this.boost.connect(super.destination); } return this.boost; }
+};
+
+// ---- put a disk in and switch the PC on ----
+async function boot(i) {
+  const me = ++turn; show(i); live = false; release();
+  try {
+    const f = await ready, old = pc, oldAudio = audio; pc = audio = null;
+    if (old) { try { await old.destroy(); } catch (e) { console.warn(e); } oldAudio?.close?.().catch(() => {}); }
+    if (me !== turn) return;
+    glass.querySelector(".scr")?.remove();
+    const scr = document.createElement("div"); scr.className = "scr"; scr.append(document.createElement("div"), document.createElement("canvas")); glass.prepend(scr);
+    const floppy = new Uint8Array(1474560); floppy.set(jam.disks[i].hex.match(/../g).map(x => parseInt(x, 16)));
+    const mine = pc = new V86({
+      wasm_fn: async env => (await WebAssembly.instantiate(f.wasm, env)).instance.exports,
+      bios: { buffer: b64(f.bios) }, vga_bios: { buffer: b64(f.vga) }, fda: { buffer: floppy.buffer },
+      boot_order: 0x321, fastboot: true, memory_size: 16 << 20, vga_memory_size: 2 << 20, autostart: true,
+      screen: { container: scr, use_graphical_text: true }, disable_keyboard: true, disable_mouse: true });
+    mine.add_listener("emulator-started", () => { if (pc === mine) { live = true; cover.hidden = true; glass.focus({ preventScroll: true }); } });
+    window.pc = mine;
+  } catch (e) { fail(e); }
+}
+document.addEventListener("visibilitychange", () => { if (live) document.hidden ? pc.stop() : pc.run(); });
+
+// ---- keys, exactly as a PC keyboard sends them: down, repeat while held, up ----
+const held = new Map();
+const down = k => { if (live) pc.keyboard_send_scancodes(CODE[k]); };
+const up = k => { if (live) pc.keyboard_send_scancodes([...CODE[k].slice(0, -1), CODE[k].at(-1) | 0x80]); };
+const lit = (k, on) => document.querySelector(`[data-k=${k}]`).classList.toggle("on", on);
+function hold(id, k) { if (held.has(id)) return; const h = { k }; held.set(id, h); down(k); lit(k, true); h.t = setTimeout(() => { h.r = setInterval(() => down(k), 50); }, 300); }
+function drop(id) { const h = held.get(id); if (!h) return; held.delete(id); clearTimeout(h.t); clearInterval(h.r); up(h.k); lit(h.k, false); }
+function release() { for (const id of [...held.keys()]) drop(id); }
+addEventListener("keydown", e => {
+  const k = FROM[e.key]; if (!k || !live || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.activeElement !== glass && document.activeElement !== document.body) return; // let Tab users work the buttons
+  e.preventDefault(); if (!e.repeat) hold(e.key, k);
+});
+addEventListener("keyup", e => { if (held.has(e.key)) { e.preventDefault(); drop(e.key); } });
+addEventListener("blur", release);
+for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, e => drop("p" + e.pointerId));
+$("keys").addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (b) { e.preventDefault(); hold("p" + e.pointerId, b.dataset.k); } });
+$("keys").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail === 0) { down(b.dataset.k); setTimeout(() => up(b.dataset.k), 40); } });
+glass.addEventListener("pointerdown", e => {
+  if (!live) return; e.preventDefault(); glass.focus({ preventScroll: true });
+  const keys = jam.disks[cur].keys, r = glass.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+  const can = [["left", -x], ["right", x], ["up", -y], ["down", y]].filter(a => keys.includes(a[0])).sort((a, b) => b[1] - a[1]);
+  hold("p" + e.pointerId, can.length && (Math.hypot(x, y) > .12 || !keys.includes("space")) ? can[0][0] : keys.includes("space") ? "space" : "enter");
+});
+cover.onclick = () => boot(cur);
+$("reset").onclick = () => boot(cur);
+$("sound").onclick = () => { wantSound = !wantSound; $("sound").setAttribute("aria-pressed", wantSound); audio?.[wantSound ? "resume" : "suspend"](); if (live) glass.focus({ preventScroll: true }); };
+
+// ---- page ----
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+function show(i) {
+  cur = i; const d = jam.disks[i];
+  $("now").textContent = d.title; $("tag").textContent = d.tagline; $("how").textContent = d.howto;
+  document.querySelectorAll(".disk").forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+  document.querySelectorAll("#keys button").forEach(b => { b.hidden = !d.keys.includes(b.dataset.k); });
+}
+function draw() {
+  $("disks").innerHTML = jam.disks.map((d, i) => `<button class="disk" style="--c:${d.colour}" data-i="${i}"><span>${esc(d.title)}</span></button>`).join("");
+  $("disks").onclick = e => { const b = e.target.closest(".disk"); if (b) boot(+b.dataset.i); };
+  $("intro").textContent = jam.criteria.intro;
+  $("cards").innerHTML = jam.disks.filter(d => d.scores).sort((a, b) => sum(b) - sum(a)).map((d, i) => `<article style="--c:${d.colour}">
+    <div class="total"><strong>${sum(d)}</strong><span>out of 100</span>${i ? "" : "<em>Winner</em>"}</div>
+    <h3>${esc(d.title)}</h3><p class="card">${esc(d.twist)}</p>
+    <dl class="bars">${jam.criteria.list.map(([n, max], j) => `<div><dt>${esc(n)}</dt><dd><i style="--w:${100 * d.scores[j] / max}%"></i></dd><dd>${d.scores[j]}/${max}</dd></div>`).join("")}</dl>
+    <p>${esc(d.verdict)}</p><p class="learn"><b>What they learned.</b> ${esc(d.learned)}</p></article>`).join("");
+  $("src").innerHTML = jam.disks.map(d => `<details><summary>${esc(d.title)}</summary><pre tabindex="0">${esc(d.src)}</pre></details>`).join("");
+  show(0);
+}
+function sum(d) { return d.scores.reduce((a, b) => a + b, 0); }
+}
+</script>
+</body>
+</html>
