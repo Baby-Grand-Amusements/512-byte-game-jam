@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Core Dump</title>
+<meta name="claude:search" content="Core Dump, a small arcade reflex game written entirely in x86 assembly. The whole game is one 512-byte boot sector running in a PC emulator, shown on a beige retro monitor against VGA blue. Turn a shield with the arrow keys or taps to block error messages flying at the core from four sides. Includes the assembly source and a map of its bytes.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=VT323&display=swap">
+<style>
+:root{color-scheme:light;--blue:#0000a8;--grey:#a8a8a8;--red:#fc5454;--ink:#111;--beige:#d9d0ba;--shade:#aea48a;--dark:#25241f;--code:#0000a8;--data:#fcfc54;--free:#fff;--sig:#d40000}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--blue);color:#fff;font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:400 44px/1 VT323,ui-monospace,monospace;margin:0;text-wrap:balance}
+h2{font-size:36px}
+p{margin:0;max-width:62ch}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #fcfc54;outline-offset:3px}
+
+header{max-width:1080px;margin:auto;padding:20px 16px 0}
+header p{margin-top:4px}
+main{max-width:1080px;margin:auto;padding:16px 16px 32px;display:grid;gap:20px 32px;justify-items:center}
+.side{display:flex;flex-direction:column-reverse;align-items:center;gap:20px}
+
+.monitor{width:100%;max-width:min(620px,70vh);background:var(--beige);border-radius:16px 16px 10px 10px;padding:22px 22px 0;box-shadow:inset 0 3px #efe8d6,inset 0 -8px var(--shade),0 14px 0 -4px #000060}
+.glass{position:relative;aspect-ratio:4/3;background:#000;border:14px solid var(--dark);border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#screen,#screen canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;transform:none!important}
+#screen canvas{image-rendering:pixelated}
+#screen>div{display:none!important}
+.glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px)}
+#power{position:absolute;inset:0;z-index:2;width:100%;background:#000;color:#fff;font:26px/1.25 VT323,ui-monospace,monospace;display:grid;place-content:center;gap:10px;padding:16px;text-align:center}
+#power b{font-weight:400;font-size:34px;background:var(--red);color:#000;padding:8px 22px;justify-self:center}
+#power[hidden]{display:none}
+.chin{display:flex;align-items:center;justify-content:space-between;color:#3a372d;padding:10px 4px 18px;font-weight:600}
+#sound{min-height:44px;padding:0 14px;background:none;border-radius:8px;font-weight:600}
+#sound::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:#18a018;box-shadow:inset 0 1px 2px #0006}
+#sound[aria-pressed=false]::before{background:#7a735f}
+
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:8px;touch-action:none}
+.keys button{height:64px;background:var(--beige);color:#25241f;border-radius:9px;font-size:26px;line-height:1;box-shadow:inset 0 2px #f3ecda,inset 0 -7px var(--shade);display:grid;place-items:center;padding-bottom:7px;touch-action:none}
+.keys svg{width:24px;height:24px;fill:currentColor}
+.keys .on{box-shadow:inset 0 -2px var(--shade);background:#fff;transform:translateY(4px)}
+.keys [data-k=up]{grid-area:1/2}.keys [data-k=left]{grid-area:2/1}.keys [data-k=down]{grid-area:2/2}.keys [data-k=right]{grid-area:2/3}
+
+.under{background:var(--grey);color:var(--ink)}
+.under>div{max-width:1080px;margin:auto;padding:32px 16px 40px;display:grid;gap:18px}
+#bytes{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;max-width:760px}
+#bytes i{aspect-ratio:1}
+.c{background:var(--code)}.d{background:var(--data)}.f{background:var(--free)}.s{background:var(--sig)}
+dl{margin:0;display:flex;flex-wrap:wrap;gap:8px 28px}
+dl div{display:flex;align-items:center;gap:9px}
+dt{width:16px;height:16px}dd{margin:0}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:10px}
+summary::before{content:"";border:6px solid #0000;border-left:9px solid;margin-right:-4px}
+details[open] summary::before{transform:rotate(90deg) translateX(2px)}
+pre{margin:0;overflow:auto;max-height:70vh;background:#000;color:#fff;padding:16px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;tab-size:8}
+.small{font-size:14px}
+a{color:inherit}
+@media(max-height:640px){.monitor{max-width:max(320px,70vh)}}
+@media(min-width:900px){main{grid-template-columns:minmax(0,min(680px,96vh)) minmax(0,1fr)}.monitor{max-width:none}.side{flex-direction:column;justify-content:space-between;align-items:start;padding:8px 0}.side p{font-size:18px;max-width:30ch}}
+@media(max-width:480px){.monitor{padding:12px 12px 0}.glass{border-width:9px}h1{font-size:38px}#power{font-size:20px}#power b{font-size:28px}.keys{grid-template-columns:repeat(3,84px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Core Dump</h1>
+  <p>Errors are flying at the core. Turn the shield to face each one before it lands.</p>
+</header>
+<main>
+  <div class="monitor">
+    <div class="glass" id="glass">
+      <div id="screen"><div></div><canvas></canvas></div>
+      <button id="power"><b>Power on</b><span id="load" role="status">Loading the PC</span></button>
+    </div>
+    <div class="chin"><span>512 bytes</span><button id="sound" aria-pressed="true">Sound</button></div>
+  </div>
+  <div class="side">
+  <p>Use the arrow keys, press the keys here, or tap a side of the screen. After a crash, any of them starts a new game.</p>
+  <div class="keys" id="keys">
+    <button data-k="up" aria-label="Shield up"><svg viewBox="0 0 24 24"><path d="M12 4 21 19H3z"/></svg></button>
+    <button data-k="left" aria-label="Shield left"><svg viewBox="0 0 24 24"><path d="M4 12 19 3v18z"/></svg></button>
+    <button data-k="down" aria-label="Shield down"><svg viewBox="0 0 24 24"><path d="M12 20 3 5h18z"/></svg></button>
+    <button data-k="right" aria-label="Shield right"><svg viewBox="0 0 24 24"><path d="M20 12 5 21V3z"/></svg></button>
+  </div>
+  </div>
+</main>
+<section class="under"><div>
+  <h2>The whole game, one square per byte</h2>
+  <div id="bytes" role="img" aria-label="A 32 by 16 grid of the game's 512 bytes, coloured by what each byte does"></div>
+  <dl id="legend"></dl>
+  <p>It is x86 assembly that a PC runs straight from a floppy disk, with no operating system. This page only supplies the PC, an emulator called <a href="https://github.com/copy/v86">v86</a>, and passes it your key presses.</p>
+  <details><summary>Read the assembly source</summary><pre id="src" tabindex="0"></pre></details>
+  <p class="small">v86 is under the BSD licence. The PC firmware is SeaBIOS, under the LGPL.</p>
+</div></section>
+
+<script src="v86/libv86.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), power = $("power"), load = $("load"), glass = $("glass");
+const KEY = { up: 0x48, left: 0x4b, right: 0x4d, down: 0x50 }, SPACE = 0x39;
+const FILES = { wasm: "v86/v86.wasm", firmware: "v86/firmware.json", game: "game.json" };
+let pc = null, audio = null, wantSound = true;
+
+// ---- fetch the PC and the game ----
+const got = {};
+const progress = () => { const n = Object.values(got).reduce((a, b) => a + b, 0) / 1e6; load.textContent = `Loading the PC, ${n.toFixed(1)} of 2.2 MB`; };
+async function grab(name) {
+  const r = await fetch(FILES[name]);
+  if (!r.ok) throw new Error(`${FILES[name]}: ${r.status}`);
+  const parts = [], rd = r.body.getReader(); got[name] = 0;
+  for (let x; !(x = await rd.read()).done;) { parts.push(x.value); got[name] += x.value.length; progress(); }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+const ready = Promise.all(Object.keys(FILES).map(grab)).then(([wasm, fw, gm]) => {
+  const json = b => JSON.parse(new TextDecoder().decode(b)), b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const { seabios, vgabios } = json(fw), game = json(gm), disk = Uint8Array.from(game.hex.match(/../g), x => parseInt(x, 16));
+  load.textContent = "Ready"; drawBytes(disk, game); return { wasm, bios: b64(seabios), vga: b64(vgabios), disk };
+});
+const fail = e => { console.error(e); load.textContent = "The PC did not start. Reload the page to try again. (" + (e?.message || e) + ")"; };
+ready.catch(fail);
+
+// ---- the PC ----
+const AC = window.AudioContext;
+if (AC) window.AudioContext = class extends AC { // the emulator's PC speaker is nearly inaudible, so turn it up on the way out
+  constructor(...a) { super(...a); audio = this; if (!wantSound) this.suspend(); }
+  get destination() { if (!this.boost) { this.boost = this.createGain(); this.boost.gain.value = 8; this.boost.connect(super.destination); } return this.boost; }
+};
+
+power.onclick = async () => {
+  if (pc) return;
+  try {
+    const f = await ready;
+    if (pc) return;
+    const floppy = new Uint8Array(1474560); floppy.set(f.disk); // one sector on an otherwise blank floppy
+    pc = new V86({
+      wasm_fn: async env => (await WebAssembly.instantiate(f.wasm, env)).instance.exports,
+      bios: { buffer: f.bios.buffer }, vga_bios: { buffer: f.vga.buffer }, fda: { buffer: floppy.buffer },
+      boot_order: 0x321, fastboot: true, memory_size: 16 << 20, vga_memory_size: 2 << 20, autostart: true,
+      screen: { container: $("screen"), use_graphical_text: true }, disable_keyboard: true, disable_mouse: true,
+    });
+    pc.add_listener("emulator-started", () => { power.hidden = true; });
+    window.pc = pc;
+  } catch (e) { pc = null; fail(e); }
+};
+document.addEventListener("visibilitychange", () => { if (pc && power.hidden) document.hidden ? pc.stop() : pc.run(); });
+
+// ---- input: pass key presses on, nothing more ----
+const flash = {};
+function press(k) {
+  if (!pc || !power.hidden) return;
+  const code = KEY[k];
+  pc.keyboard_send_scancodes(code ? [0xe0, code, 0xe0, code | 0x80] : [SPACE, SPACE | 0x80]);
+  const b = document.querySelector(`[data-k=${k}]`);
+  if (b) { b.classList.add("on"); clearTimeout(flash[k]); flash[k] = setTimeout(() => b.classList.remove("on"), 110); }
+}
+addEventListener("keydown", e => {
+  if (!pc || !power.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.startsWith("Arrow") ? e.key.slice(5).toLowerCase() : "";
+  if (k in KEY) { e.preventDefault(); if (!e.repeat) press(k); }
+  else if (!e.repeat && (e.key.length === 1 || e.key === "Enter") && !e.target.closest("#sound,summary,a,pre")) { e.preventDefault(); press("space"); }
+});
+$("keys").addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (b) { e.preventDefault(); press(b.dataset.k); } });
+$("keys").addEventListener("click", e => { if (e.detail === 0) { const b = e.target.closest("button"); if (b) press(b.dataset.k); } });
+glass.addEventListener("pointerdown", e => {
+  if (!pc || !power.hidden) return;
+  e.preventDefault();
+  const r = glass.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+  press(Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : (y < 0 ? "up" : "down"));
+});
+$("sound").onclick = () => { wantSound = !wantSound; $("sound").setAttribute("aria-pressed", wantSound); audio?.[wantSound ? "resume" : "suspend"](); };
+
+// ---- the byte map, drawn from the same file the PC boots ----
+function drawBytes(disk, { code, free }) {
+  const kind = i => i < code ? "c" : i < free ? "d" : i < 510 ? "f" : "s";
+  $("bytes").innerHTML = [...disk].map((b, i) => `<i class="${kind(i)}"></i>`).join("");
+  $("legend").innerHTML = [["c", code, "instructions"], ["d", free - code, "words and positions"], ["f", 510 - free, "spare"], ["s", 2, "“this disk boots” marker"]].filter(x => x[1])
+    .map(([c, n, t]) => `<div><dt class="${c}"></dt><dd><b>${n}</b> ${t}</dd></div>`).join("");
+}
+fetch("core.asm.txt").then(r => r.text()).then(t => { $("src").textContent = t; });
+}
+</script>
+</body>
+</html>

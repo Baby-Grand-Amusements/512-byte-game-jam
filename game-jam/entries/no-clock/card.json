@@ -1,0 +1,6 @@
+{
+  "title": "HALFWAY",
+  "tagline": "Every hop takes you to the middle.",
+  "howto": "An arrow hops you halfway to that wall (the bright tiles show where). Get to the green gem in the number of HOPS shown: a wasted hop or a red mine costs a heart.",
+  "keys": ["up", "down", "left", "right"]
+}

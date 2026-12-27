@@ -1,0 +1,6 @@
+{
+  "title": "MEET ME HALFWAY",
+  "tagline": "The thing hunting you is half of your steering",
+  "howto": "Arrows steer the blue light; the red one hunts you, and the gold one always floats exactly halfway between you. Swing the gold into the ring, never let red touch you, and press space to go again.",
+  "keys": ["up", "down", "left", "right", "space"]
+}

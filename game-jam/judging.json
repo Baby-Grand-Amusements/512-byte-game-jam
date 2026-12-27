@@ -1,0 +1,25 @@
+{
+ "criteria": {
+  "intro": "Three AI contestants worked alone from the same brief, each with a different twist. The organizer, also an AI, rebuilt every game from its source, ran its tests and played it by script. Fun is the score to trust least, because no person had played any of these when it was judged.",
+  "list": [["Fun", 35], ["Theme", 20], ["No bugs", 20], ["Look and sound", 15], ["Code", 10]]
+ },
+ "disks": [
+  {"id": "meet", "dir": "entries/pixels", "bin": "game.bin", "asm": "game.asm", "colour": "#4a90e8", "title": "Meet Me Halfway",
+   "twist": "Twist: real graphics, not text",
+   "scores": [31, 19, 18, 13, 10],
+   "verdict": "The best idea of the jam. You can't steer the light that scores, only the midpoint between you and the thing hunting you, so safety and precision pull against each other. Even the lightning is drawn by finding middles of middles. It loses points for a sparse screen and an ending that never tells you to press space.",
+   "learned": "Turning off the keyboard interrupt and checking the keys once a frame saved about 17 bytes, and gave held keys and diagonals for free."},
+  {"id": "halfway", "dir": "entries/no-clock", "bin": "game.bin", "asm": "game.asm", "colour": "#2fae6b", "title": "Halfway",
+   "twist": "Twist: nothing moves until you do",
+   "scores": [27, 20, 19, 11, 10],
+   "verdict": "The purest take on the theme, since moving to the middle is the only move there is. You plan backwards from the gem, and every board can be solved because the game works out the routes before it deals. It takes a few gems to click, and the board is plainer than the others.",
+   "learned": "One byte per square can be the gem, the mine, the distance left and the pitch of the note. Restarting by rebooting the disk removed all the reset code."},
+  {"id": "gap", "dir": "entries/one-button", "bin": "game.bin", "asm": "game.asm", "colour": "#ff7a45", "title": "Mind the Gap",
+   "twist": "Twist: played with one button",
+   "scores": [28, 15, 19, 15, 9],
+   "verdict": "The best looking by a distance: two lit trains, a snowy mountain and a dusk sky, with a picture that drains to grey when you lose. The best moment to brake sits right beside the worst one. The start is harsh, though. Brake as soon as the trains go dark and you last about two rounds.",
+   "learned": "One function that answers “what colour is this pixel?” can replace every sprite and stop all flicker."},
+  {"id": "core", "dir": "../core-dump", "bin": "core.bin", "asm": "core.asm", "colour": "#b9b4a6",
+   "card": {"title": "Core Dump", "tagline": "The organizer's warm-up game, not judged", "howto": "Errors fly at the core from four sides. Turn the shield with the arrows to block each one. After a crash, any key starts again.", "keys": ["up", "down", "left", "right"]}}
+ ]
+}
