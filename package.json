@@ -1,6 +1,7 @@
 {
   "name": "512-byte-game-jam",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "devDependencies": { "playwright": "1.63.0" }
 }

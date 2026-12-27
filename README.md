@@ -43,6 +43,11 @@ make test
 
 The tests boot the real disk images and take about two minutes.
 
+## Licence
+
+The games, pages, tests and tools here are under the [MIT licence](LICENSE). The third-party files
+below are not covered by it and keep their own licences.
+
 ## Third-party files
 
 - [v86](https://github.com/copy/v86) 0.5.494, BSD-2-Clause: `libv86.js`, `libv86.mjs`, `v86.wasm`
