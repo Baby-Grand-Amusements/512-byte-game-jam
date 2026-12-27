@@ -1,0 +1,38 @@
+# Publishes the two game pages to GitHub Pages on every push to main.
+# To run it by hand: Actions > Deploy to GitHub Pages > Run workflow.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect the pages
+        run: |
+          mkdir -p _site/game-jam _site/core-dump
+          cp -r game-jam/web _site/game-jam/web
+          cp -r core-dump/web _site/core-dump/web
+          echo '<!DOCTYPE html><meta charset="utf-8"><title>512-byte game jam</title><meta http-equiv="refresh" content="0;url=game-jam/web/"><a href="game-jam/web/">Play the games</a>' > _site/index.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5
