@@ -6,6 +6,7 @@
 <meta name="claude:search" content="Core Dump, a small arcade reflex game written entirely in x86 assembly. The whole game is one 512-byte boot sector running in a PC emulator, shown on a beige retro monitor against VGA blue. Turn a shield with the arrow keys or taps to block error messages flying at the core from four sides. Includes the assembly source and a map of its bytes.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=VT323&display=swap">
+<script src="scorecade.js"></script>
 <style>
 :root{color-scheme:light;--blue:#0000a8;--grey:#a8a8a8;--red:#fc5454;--ink:#111;--beige:#d9d0ba;--shade:#aea48a;--dark:#25241f;--code:#0000a8;--data:#fcfc54;--free:#fff;--sig:#d40000}
 *{box-sizing:border-box;min-width:0}
@@ -41,6 +42,20 @@ main{max-width:1080px;margin:auto;padding:16px 16px 32px;display:grid;gap:20px 3
 .keys .on{box-shadow:inset 0 -2px var(--shade);background:#fff;transform:translateY(4px)}
 .keys [data-k=up]{grid-area:1/2}.keys [data-k=left]{grid-area:2/1}.keys [data-k=down]{grid-area:2/2}.keys [data-k=right]{grid-area:2/3}
 
+/* The scores, in the PC's text mode. Until its font is there, others are made as narrow, or the box would keep room for them. */
+@font-face{font-family:"VT323 soon";src:local("Menlo"),local("Courier New"),local("Courier"),local("DejaVu Sans Mono");size-adjust:66.5%}
+score-panel{--score-font:VT323,"VT323 soon",ui-monospace,monospace;--score-size:20px;--score-gap:6px;--score-radius:0px;--score-text:#fff;--score-muted:#a8a8a8;--score-line:#5454fc;--score-surface:#000;--score-accent:#a8a8a8;--score-on-accent:#000;display:block;width:100%;max-width:620px;padding:10px 14px;border:3px double var(--grey);line-height:1.15}
+score-panel[hidden]{display:none}
+score-panel::part(box){padding:0;border:0;background:none}
+score-panel::part(title){font-size:22px;font-weight:400;color:#fcfc54}
+score-panel::part(rank),score-panel::part(name),score-panel::part(value){padding-top:0;padding-bottom:0;font-weight:400}
+score-panel::part(me){background:var(--grey);color:#000;--score-muted:#000}
+score-panel::part(input){border:1px solid var(--grey)}
+score-panel::part(link){color:#fcfc54}
+
+/* This column appears once it is complete, or its parts would push each other about while the page loads. */
+main:not(:has(+.under)) .side{visibility:hidden}
+
 .under{background:var(--grey);color:var(--ink)}
 .under>div{max-width:1080px;margin:auto;padding:32px 16px 40px;display:grid;gap:18px}
 #bytes{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;max-width:760px}
@@ -56,7 +71,7 @@ pre{margin:0;overflow:auto;max-height:70vh;background:#000;color:#fff;padding:16
 .small{font-size:14px}
 a{color:inherit}
 @media(max-height:640px){.monitor{max-width:max(320px,70vh)}}
-@media(min-width:900px){main{grid-template-columns:minmax(0,min(680px,96vh)) minmax(0,1fr)}.monitor{max-width:none}.side{flex-direction:column;justify-content:space-between;align-items:start;padding:8px 0}.side p{font-size:18px;max-width:30ch}}
+@media(min-width:900px){main{grid-template-columns:minmax(0,min(680px,96vh)) minmax(0,1fr)}.monitor{max-width:none}.side{flex-direction:column;justify-content:space-between;align-items:start;padding:8px 0}.side p{font-size:18px;max-width:34ch}.monitor{align-self:start}.side{width:100%}score-panel{padding:8px 12px;--score-size:19px;--score-gap:4px}score-panel::part(title){font-size:19px}score-panel::part(hint){font-size:15px}score-panel::part(tab){padding-left:6px;padding-right:6px}}
 @media(max-width:480px){.monitor{padding:12px 12px 0}.glass{border-width:9px}h1{font-size:38px}#power{font-size:20px}#power b{font-size:28px}.keys{grid-template-columns:repeat(3,84px)}}
 </style>
 </head>
@@ -75,6 +90,15 @@ a{color:inherit}
   </div>
   <div class="side">
   <p>Use the arrow keys, press the keys here, or tap a side of the screen. After a crash, any of them starts a new game.</p>
+  <score-panel board="blocked" compact hidden></score-panel>
+  <script>
+  // Here, so that the scoreboard has its place before anything below it is drawn. Without it, the game is as it was.
+  let scores;
+  try {
+    scores = Scorecade.createScores({ game: "dills122-core-dump", url: "https://scores.shwimp.dev", savedAs: "shwimp-scores:v1", boards: { blocked: { name: "Errors blocked", format: "count" } } });
+    document.querySelector("score-panel").hidden = false;
+  } catch (e) { console.warn("No scoreboard:", e.message); }
+  </script>
   <div class="keys" id="keys">
     <button data-k="up" aria-label="Shield up"><svg viewBox="0 0 24 24"><path d="M12 4 21 19H3z"/></svg></button>
     <button data-k="left" aria-label="Shield left"><svg viewBox="0 0 24 24"><path d="M4 12 19 3v18z"/></svg></button>
@@ -113,7 +137,7 @@ async function grab(name) {
 const ready = Promise.all(Object.keys(FILES).map(grab)).then(([wasm, fw, gm]) => {
   const json = b => JSON.parse(new TextDecoder().decode(b)), b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const { seabios, vgabios } = json(fw), game = json(gm), disk = Uint8Array.from(game.hex.match(/../g), x => parseInt(x, 16));
-  load.textContent = "Ready"; drawBytes(disk, game); return { wasm, bios: b64(seabios), vga: b64(vgabios), disk };
+  load.textContent = "Ready"; drawBytes(disk, game); return { wasm, bios: b64(seabios), vga: b64(vgabios), disk, game };
 });
 const fail = e => { console.error(e); load.textContent = "The PC did not start. Reload the page to try again. (" + (e?.message || e) + ")"; };
 ready.catch(fail);
@@ -137,11 +161,22 @@ power.onclick = async () => {
       boot_order: 0x321, fastboot: true, memory_size: 16 << 20, vga_memory_size: 2 << 20, autostart: true,
       screen: { container: $("screen"), use_graphical_text: true }, disable_keyboard: true, disable_mouse: true,
     });
-    pc.add_listener("emulator-started", () => { power.hidden = true; });
+    pc.add_listener("emulator-started", () => { power.hidden = true; watch(f.game); });
     window.pc = pc;
   } catch (e) { pc = null; fail(e); }
 };
 document.addEventListener("visibilitychange", () => { if (pc && power.hidden) document.hidden ? pc.stop() : pc.run(); });
+
+// ---- the scores: the game knows nothing of them, so the page looks at the PC's memory ----
+function watch({ score, frame }) {
+  let run = null;
+  if (scores) setInterval(() => {
+    const text = String.fromCharCode(...pc.read_memory(frame, 2000).filter((_, i) => i % 2 === 0)); // letters, each followed by its colour
+    const over = text.includes("core dumped");
+    if (over && run) { const [blocked] = pc.read_memory(score, 1); run.finish(blocked ? { blocked } : {}); run = null; }
+    if (!over && text.includes("CORE")) run ??= scores.start(); // it isn't there while the PC starts, or halfway through drawing a frame
+  }, 100);
+}
 
 // ---- input: pass key presses on, nothing more ----
 const flash = {};
@@ -153,11 +188,11 @@ function press(k) {
   if (b) { b.classList.add("on"); clearTimeout(flash[k]); flash[k] = setTimeout(() => b.classList.remove("on"), 110); }
 }
 addEventListener("keydown", e => {
-  if (!pc || !power.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!pc || !power.hidden || e.ctrlKey || e.metaKey || e.altKey || e.composedPath()[0].localName === "input") return;
   const k = e.key.startsWith("Arrow") ? e.key.slice(5).toLowerCase() : "";
   if (k in KEY) { e.preventDefault(); if (!e.repeat) press(k); }
-  else if (!e.repeat && (e.key.length === 1 || e.key === "Enter") && !e.target.closest("#sound,summary,a,pre")) { e.preventDefault(); press("space"); }
-});
+  else if (!e.repeat && (e.key.length === 1 || e.key === "Enter") && !e.target.closest("#sound,summary,a,pre,score-panel")) { e.preventDefault(); press("space"); }
+}, true); // before the scoreboard, which keeps key presses to itself
 $("keys").addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (b) { e.preventDefault(); press(b.dataset.k); } });
 $("keys").addEventListener("click", e => { if (e.detail === 0) { const b = e.target.closest("button"); if (b) press(b.dataset.k); } });
 glass.addEventListener("pointerdown", e => {
